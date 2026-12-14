@@ -11,24 +11,29 @@ test.afterEach(async ({ request }) => {
 });
 
 test.describe('Request form submission', () => {
-  test('confirms a valid request and synchronizes its book availability', async ({
-    page,
-    request,
-  }) => {
-    // 1. Read the initial book inventory and open its request form.
-    const initialBook = await (await request.get('/api/books/8')).json();
-    await page.goto('/request.html?id=8');
-    await expect(page.getByTestId('request-book-title')).toHaveText(
-      'A Tale of Two Cities',
-    );
+  test('AC-UI-11 shows the title of the book being requested', async ({ page, request }) => {
+    const bookResponse = await request.get('/api/books/8');
+    expect(bookResponse.status()).toBe(200);
+    const book = await bookResponse.json();
 
-    // 2. Submit a valid request.
+    await page.goto('/request.html?id=8');
+    await expect(page.getByTestId('loading')).toBeHidden();
+    await expect(page.getByTestId('nav-catalog')).toHaveAttribute('href', '/');
+    await expect(page.getByTestId('nav-requests')).toHaveAttribute('href', '/requests.html');
+    await expect(page.getByTestId('request-book-title')).toHaveText(book.title);
+  });
+
+  test('AC-UI-13 valid submission confirms the request and links to all requests', async ({
+    page,
+  }) => {
+    await page.goto('/request.html?id=8');
+    await expect(page.getByTestId('loading')).toBeHidden();
+
     await page.getByTestId('name-input').fill('Jane Doe');
     await page.getByTestId('email-input').fill('jane@example.com');
     await page.getByTestId('quantity-input').fill('1');
     await page.getByTestId('submit-request').click();
 
-    // 3. Verify the confirmation and the request returned by the API.
     await expect(page.getByTestId('request-success-message')).toHaveText(
       /^Request REQ-\d{4} received\. We'll email jane@example\.com when it's ready\.$/,
     );
@@ -37,7 +42,23 @@ test.describe('Request form submission', () => {
       'href',
       '/requests.html',
     );
+  });
 
+  test('confirms a valid request and synchronizes its book availability', async ({
+    page,
+    request,
+  }) => {
+    // 1. Read the initial book inventory and open its request form.
+    const initialBook = await (await request.get('/api/books/8')).json();
+    await page.goto('/request.html?id=8');
+
+    // 2. Submit a valid request.
+    await page.getByTestId('name-input').fill('Jane Doe');
+    await page.getByTestId('email-input').fill('jane@example.com');
+    await page.getByTestId('quantity-input').fill('1');
+    await page.getByTestId('submit-request').click();
+
+    // 3. Verify the request returned by the API.
     const requests = await (await request.get('/api/requests')).json();
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({

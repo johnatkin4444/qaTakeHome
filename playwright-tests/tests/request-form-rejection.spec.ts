@@ -11,7 +11,7 @@ test.afterEach(async ({ request }) => {
 });
 
 test.describe('Request form API errors', () => {
-  test('keeps the form visible when the API rejects an over-availability request', async ({
+  test('AC-UI-14 if the API rejects the request its error message is shown and the form stays visible', async ({
     page,
     request,
   }) => {

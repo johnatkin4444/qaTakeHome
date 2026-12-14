@@ -11,7 +11,9 @@ test.afterEach(async ({ request }) => {
 });
 
 test.describe('Request form validation', () => {
-  test('shows field errors and does not submit invalid values', async ({ page }) => {
+  test('AC-UI-12 validates name, email, and quantity without. Invalid forms are not sent to the API', async ({
+    page,
+  }) => {
     // 1. Open the request form for a seeded book.
     let requestSubmissions = 0;
     page.on('request', (request) => {
@@ -36,6 +38,22 @@ test.describe('Request form validation', () => {
     await expect(page.getByTestId('email-error')).toHaveText(
       'Enter a valid email address.',
     );
+    await expect(page.getByTestId('quantity-error')).toHaveText(
+      'Quantity must be between 1 and 5.',
+    );
+    await expect(page.getByTestId('request-form')).toBeVisible();
+    expect(requestSubmissions).toBe(0);
+
+    // Verify the upper name limit and lower quantity limit are enforced too.
+    await page.getByTestId('name-input').fill('J'.repeat(51));
+    await page.getByTestId('email-input').fill('jane@example.com');
+    await page.getByTestId('quantity-input').fill('0');
+    await page.getByTestId('submit-request').click();
+
+    await expect(page.getByTestId('name-error')).toHaveText(
+      'Name must be 2-50 characters.',
+    );
+    await expect(page.getByTestId('email-error')).toHaveText('');
     await expect(page.getByTestId('quantity-error')).toHaveText(
       'Quantity must be between 1 and 5.',
     );
