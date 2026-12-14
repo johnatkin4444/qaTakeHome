@@ -1,0 +1,20 @@
+{
+  "name": "playwright-tests",
+  "version": "1.0.0",
+  "description": "Playwright browser and API tests",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:seed": "playwright test tests/seed.spec.ts",
+    "test:ui": "playwright test --ui",
+    "install:browsers": "playwright install"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12"
+  }
+}
