@@ -44,7 +44,38 @@ test.describe('Request form submission', () => {
     );
   });
 
-  test('confirms a valid request and synchronizes its book availability', async ({
+  test('AC-INT-01 a request created through the UI is returned by the GET /api/requests with the same values', async ({
+    page,
+    request,
+  }) => {
+    const bookResponse = await request.get('/api/books/8');
+    expect(bookResponse.status()).toBe(200);
+    const book = await bookResponse.json();
+
+    await page.goto('/request.html?id=8');
+    await expect(page.getByTestId('loading')).toBeHidden();
+    await page.getByTestId('name-input').fill('Jane Doe');
+    await page.getByTestId('email-input').fill('jane@example.com');
+    await page.getByTestId('quantity-input').fill('2');
+    await page.getByTestId('submit-request').click();
+    await expect(page.getByTestId('request-success-message')).toBeVisible();
+
+    const requestsResponse = await request.get('/api/requests');
+    expect(requestsResponse.status()).toBe(200);
+    expect(await requestsResponse.json()).toEqual([
+      {
+        requestId: expect.stringMatching(/^REQ-\d{4}$/),
+        bookId: book.id,
+        bookTitle: book.title,
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        quantity: 2,
+        status: 'received',
+      },
+    ]);
+  });
+
+  test('AC-INT-03 request creation synchronizes book availability across API and UI', async ({
     page,
     request,
   }) => {
@@ -58,20 +89,7 @@ test.describe('Request form submission', () => {
     await page.getByTestId('quantity-input').fill('1');
     await page.getByTestId('submit-request').click();
 
-    // 3. Verify the request returned by the API.
-    const requests = await (await request.get('/api/requests')).json();
-    expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({
-      requestId: expect.stringMatching(/^REQ-\d{4}$/),
-      bookId: 8,
-      bookTitle: 'A Tale of Two Cities',
-      name: 'Jane Doe',
-      email: 'jane@example.com',
-      quantity: 1,
-      status: 'received',
-    });
-
-    // 4. Verify the updated inventory and status in the API, catalog, and detail page.
+    // 3. Verify the updated inventory and status in the API, catalog, and detail page.
     const updatedBook = await (await request.get('/api/books/8')).json();
     expect(updatedBook.copiesAvailable).toBe(initialBook.copiesAvailable - 1);
     expect(updatedBook.available).toBe(true);

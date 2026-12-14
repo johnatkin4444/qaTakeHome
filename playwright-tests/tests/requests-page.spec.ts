@@ -64,6 +64,103 @@ test.describe('Requests page', () => {
 
   });
 
+  test('AC-INT-02 an API-created request appears on the Requests page with the same values', async ({
+    page,
+    request,
+  }) => {
+    const body = {
+      bookId: 8,
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      quantity: 1,
+    };
+    const createResponse = await request.post('/api/requests', { data: body });
+    expect(createResponse.status()).toBe(201);
+    const createdRequest = await createResponse.json();
+
+    await page.goto('/requests.html');
+    await expect(page.getByTestId('loading')).toBeHidden();
+    await expect(page.getByTestId('requests-summary')).toHaveText('1 request');
+
+    const row = page.getByTestId('request-row');
+    await expect(row).toHaveCount(1);
+    for (const value of [
+      createdRequest.requestId,
+      createdRequest.bookTitle,
+      body.name,
+      body.email,
+      String(body.quantity),
+      createdRequest.status,
+    ]) {
+      await expect(row).toContainText(value);
+    }
+    await expect(row.getByTestId('request-book')).toHaveAttribute(
+      'href',
+      `/book.html?id=${body.bookId}`,
+    );
+  });
+
+  test('AC-INT-03 after a request is created or cancelled by either route, the books copies and status are the same in the API, the catalog page, and the detail page.', async ({
+    page,
+    request,
+  }) => {
+    const bookId = 8;
+    const initialResponse = await request.get(`/api/books/${bookId}`);
+    expect(initialResponse.status()).toBe(200);
+    const initialBook = await initialResponse.json();
+    const startingCopies = initialBook.copiesAvailable as number;
+    expect(startingCopies).toBeGreaterThan(0);
+    expect(startingCopies).toBeLessThanOrEqual(5);
+
+    const verifyBookState = async (
+      expectedCopies: number,
+      expectedStatus: 'Available' | 'Checked out',
+    ) => {
+      const response = await request.get(`/api/books/${bookId}`);
+      expect(response.status()).toBe(200);
+      const book = await response.json();
+      expect(book.copiesAvailable).toBe(expectedCopies);
+      expect(book.available).toBe(expectedStatus === 'Available');
+
+      await page.goto('/');
+      await expect(page.getByTestId('loading')).toBeHidden();
+      const row = page
+        .getByTestId('book-row')
+        .filter({ hasText: initialBook.title });
+      await expect(row.getByTestId('book-status')).toHaveText(expectedStatus);
+
+      await page.goto(`/book.html?id=${bookId}`);
+      await expect(page.getByTestId('loading')).toBeHidden();
+      await expect(page.getByTestId('detail-copies')).toHaveText(
+        String(expectedCopies),
+      );
+      await expect(page.getByTestId('detail-status')).toHaveText(expectedStatus);
+    };
+
+    const createResponse = await request.post('/api/requests', {
+      data: {
+        bookId,
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        quantity: startingCopies,
+      },
+    });
+    expect(createResponse.status()).toBe(201);
+    const createdRequest = await createResponse.json();
+
+    await verifyBookState(0, 'Checked out');
+
+    await page.goto('/requests.html');
+    await expect(page.getByTestId('loading')).toBeHidden();
+    await page
+      .getByTestId('request-row')
+      .filter({ hasText: createdRequest.requestId })
+      .getByTestId('cancel-request')
+      .click();
+
+    await verifyBookState(startingCopies, 'Available');
+  });
+
   test('AC-UI-16 when there are no requests, shows the empty message and hides the table', async ({
     page,
   }) => {
