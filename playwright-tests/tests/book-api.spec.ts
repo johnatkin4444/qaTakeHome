@@ -11,7 +11,7 @@ test.afterEach(async ({ request }) => {
 });
 
 test.describe('Book detail API', () => {
-  test('returns a book, reports invalid IDs, and lists genres alphabetically', async ({ request }) => {
+  test('returns a book and reports invalid IDs', async ({ request }) => {
     // 1. Fetch a seeded book and verify its contract fields.
     const bookResponse = await request.get('/api/books/8');
     expect(bookResponse.status()).toBe(200);
@@ -36,10 +36,28 @@ test.describe('Book detail API', () => {
     expect.soft(invalidIdResponse.status()).toBe(400);
     expect.soft((await invalidIdResponse.json()).error).toEqual(expect.any(String));
 
-    // 3. Verify genres are distinct and alphabetically ordered.
+  });
+
+  test('AC-API-11 /api/genres returns 200 with an alphabetical array of the distinct genres in the catalog', async ({
+    request,
+  }) => {
+    const firstPageResponse = await request.get('/api/books?pageSize=20');
+    expect(firstPageResponse.status()).toBe(200);
+    const firstPage = await firstPageResponse.json();
+    const pages = [firstPage];
+
+    for (let page = 2; page <= firstPage.totalPages; page += 1) {
+      const response = await request.get(`/api/books?page=${page}&pageSize=20`);
+      expect(response.status()).toBe(200);
+      pages.push(await response.json());
+    }
+
+    const expectedGenres = [
+      ...new Set(pages.flatMap((page) => page.items.map((book: { genre: string }) => book.genre))),
+    ].sort((a, b) => a.localeCompare(b));
+
     const genresResponse = await request.get('/api/genres');
     expect(genresResponse.status()).toBe(200);
-    const genres = (await genresResponse.json()) as string[];
-    expect(genres).toEqual([...new Set(genres)].sort((a, b) => a.localeCompare(b)));
+    expect(await genresResponse.json()).toEqual(expectedGenres);
   });
 });

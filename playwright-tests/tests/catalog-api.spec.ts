@@ -19,76 +19,170 @@ test.afterEach(async ({ request }) => {
 });
 
 test.describe('Catalog API', () => {
-  test('returns paginated, searchable, filterable, sorted catalog results', async ({ request }) => {
-    // 1. Fetch the default catalog page and verify its response metadata.
+  test('AC-API-01 with no filters, total equals number of books in catalog', async ({ request }) => {
+    const response = await request.get('/api/books');
+    expect(response.status()).toBe(200);
+    const catalog = await response.json();
+
+    const bookIds = catalog.items.map((book: Book) => book.id);
+    for (let page = 2; page <= catalog.totalPages; page += 1) {
+      const pageResponse = await request.get(`/api/books?page=${page}`);
+      expect(pageResponse.status()).toBe(200);
+      const result = await pageResponse.json();
+      bookIds.push(...result.items.map((book: Book) => book.id));
+    }
+
+    expect(catalog.total).toBe(new Set(bookIds).size);
+  });
+
+  test('AC-API-02 each page returns pagesize items, except the last page which returns the remainder. Pageing through every page returns every matching book exactly once', async ({ request }) => {
     const firstPageResponse = await request.get('/api/books');
     expect(firstPageResponse.status()).toBe(200);
     const firstPage = await firstPageResponse.json();
-    expect.soft(firstPage.page).toBe(1);
-    expect.soft(firstPage.pageSize).toBe(5);
-    expect.soft(firstPage.total).toBe(23);
-
-    // 2. Fetch every page and verify page sizes and unique coverage.
     const pages = [firstPage];
+
     for (let page = 2; page <= firstPage.totalPages; page += 1) {
-      const response = await request.get(`/api/books?page=${page}&pageSize=5`);
-      expect.soft(response.status()).toBe(200);
+      const response = await request.get(
+        `/api/books?page=${page}&pageSize=${firstPage.pageSize}`,
+      );
+      expect(response.status()).toBe(200);
       pages.push(await response.json());
     }
 
-    const pageSizes = pages.map((page) => page.items.length);
-    const books = pages.flatMap((page) => page.items as Book[]);
-    const bookIds = books.map((book) => book.id);
-    expect.soft(pageSizes).toEqual([5, 5, 5, 5, 3]);
-    expect.soft(bookIds.length).toBe(firstPage.total);
-    expect.soft(new Set(bookIds).size).toBe(bookIds.length);
+    const expectedPageSizes = pages.map((_, index) =>
+      Math.min(firstPage.pageSize, firstPage.total - index * firstPage.pageSize),
+    );
+    expect(pages.map((page) => page.items.length)).toEqual(expectedPageSizes);
 
-    // 3. Search for a case-insensitive partial author match.
-    const partialSearch = await request.get('/api/books?search=dickens&pageSize=20');
-    const partialSearchBody = await partialSearch.json();
-    expect.soft(partialSearch.status()).toBe(200);
-    expect.soft(partialSearchBody.total).toBe(2);
-    expect.soft(partialSearchBody.items.map((book: Book) => book.author)).toEqual([
-      'Charles Dickens',
-      'Charles Dickens',
-    ]);
+    const bookIds = pages.flatMap((page) => page.items.map((book: Book) => book.id));
+    expect(new Set(bookIds).size).toBe(firstPage.total);
+  });
 
-    // 4. Combine author search and genre filters.
-    const combinedSearch = await request.get(
+  test('AC-API-03 search is case-insensitive and matches partial titles and authors', async ({
+    request,
+  }) => {
+    const authorResponse = await request.get('/api/books?search=dIcKeNs');
+    expect(authorResponse.status()).toBe(200);
+    const authorResults = await authorResponse.json();
+    expect.soft(authorResults.total).toBe(2);
+    expect.soft(
+      authorResults.items.every((book: Book) => book.author === 'Charles Dickens'),
+    ).toBe(true);
+
+    const titleResponse = await request.get('/api/books?search=mocking');
+    expect(titleResponse.status()).toBe(200);
+    const titleResults = await titleResponse.json();
+    expect.soft(titleResults.total).toBe(1);
+    expect.soft(
+      titleResults.items.every((book: Book) => book.title.toLowerCase().includes('mocking')),
+    ).toBe(true);
+  });
+
+  test('AC-API-04 genre returns only books in that genre. search and genre can be combined', async ({ request }) => {
+    const genreResponse = await request.get('/api/books?genre=Poetry&pageSize=20');
+    expect(genreResponse.status()).toBe(200);
+    const genreResults = await genreResponse.json();
+    expect.soft(genreResults.items.length).toBeGreaterThan(0);
+    expect
+      .soft(genreResults.items.every((book: Book) => book.genre === 'Poetry'))
+      .toBe(true);
+
+    const combinedResponse = await request.get(
       '/api/books?search=Walt%20Whitman&genre=Poetry&pageSize=20',
     );
-    const combinedSearchBody = await combinedSearch.json();
-    expect.soft(combinedSearch.status()).toBe(200);
-    expect.soft(combinedSearchBody.items.length).toBeGreaterThan(0);
+    expect(combinedResponse.status()).toBe(200);
+    const combinedResults = await combinedResponse.json();
+    expect.soft(combinedResults.items.length).toBeGreaterThan(0);
     expect
-      .soft(combinedSearchBody.items.every((book: Book) => book.genre === 'Poetry'))
+      .soft(combinedResults.items.every((book: Book) => book.genre === 'Poetry'))
       .toBe(true);
     expect
-      .soft(combinedSearchBody.items.every((book: Book) => book.author === 'Walt Whitman'))
+      .soft(combinedResults.items.every((book: Book) => book.author === 'Walt Whitman'))
       .toBe(true);
+  });
 
-    // 5. Verify title and year ordering, including their tie-break fields.
-    const titleResponse = await request.get('/api/books?sort=title&pageSize=20');
-    const titleBooks = (await titleResponse.json()).items as Book[];
-    const titleSorted = [...titleBooks].sort(
+  test('AC-API-05 sorts titles A to Z and orders duplicate titles by author', async ({
+    request,
+  }) => {
+    const firstPageResponse = await request.get('/api/books?sort=title&pageSize=20');
+    expect(firstPageResponse.status()).toBe(200);
+    const firstPage = await firstPageResponse.json();
+    const pages = [firstPage];
+
+    for (let page = 2; page <= firstPage.totalPages; page += 1) {
+      const response = await request.get(`/api/books?sort=title&pageSize=20&page=${page}`);
+      expect(response.status()).toBe(200);
+      pages.push(await response.json());
+    }
+
+    const books = pages.flatMap((page) => page.items as Book[]);
+    expect(new Set(books.map((book) => book.title)).size).toBeLessThan(books.length);
+
+    const sortedBooks = [...books].sort(
       (a, b) => a.title.localeCompare(b.title) || a.author.localeCompare(b.author),
     );
-    expect.soft(titleResponse.status()).toBe(200);
-    expect.soft(titleBooks.map((book) => book.id)).toEqual(titleSorted.map((book) => book.id));
+    expect(books.map((book) => book.id)).toEqual(sortedBooks.map((book) => book.id));
+  });
 
-    const yearResponse = await request.get('/api/books?sort=year&pageSize=20');
-    const yearBooks = (await yearResponse.json()).items as Book[];
-    const yearSorted = [...yearBooks].sort(
+  test('AC-API-06 sort=year orders oldest>newest by publishedYear; titles are ordered A>Z by title', async ({
+    request,
+  }) => {
+    const firstPageResponse = await request.get('/api/books?sort=year&pageSize=20');
+    expect(firstPageResponse.status()).toBe(200);
+    const firstPage = await firstPageResponse.json();
+    const pages = [firstPage];
+
+    for (let page = 2; page <= firstPage.totalPages; page += 1) {
+      const response = await request.get(`/api/books?sort=year&pageSize=20&page=${page}`);
+      expect(response.status()).toBe(200);
+      pages.push(await response.json());
+    }
+
+    const books = pages.flatMap((page) => page.items as Book[]);
+    expect(new Set(books.map((book) => book.publishedYear)).size).toBeLessThan(books.length);
+
+    const sortedBooks = [...books].sort(
       (a, b) => a.publishedYear - b.publishedYear || a.title.localeCompare(b.title),
     );
-    expect.soft(yearResponse.status()).toBe(200);
-    expect.soft(yearBooks.map((book) => book.id)).toEqual(yearSorted.map((book) => book.id));
+    expect(books.map((book) => book.id)).toEqual(sortedBooks.map((book) => book.id));
+  });
 
-    // 6. Verify invalid pagination and sort values return an error response.
+  test('AC-API-07 invalid `page`, `pageSize`, or `sort` values return `400` with `{ "error": "<message>" }', async ({ request }) => {
     for (const query of ['page=0', 'pageSize=21', 'sort=unknown']) {
       const response = await request.get(`/api/books?${query}`);
-      expect.soft(response.status()).toBe(400);
-      expect.soft((await response.json()).error).toEqual(expect.any(String));
+      expect(response.status()).toBe(400);
+
+      const body = await response.json();
+      expect(body).toEqual({ error: expect.any(String) });
+      expect(body.error.length).toBeGreaterThan(0);
     }
+  });
+
+  test('AC-API-08 existing ID returns 200 with the Book object', async ({ request }) => {
+    const catalogResponse = await request.get('/api/books');
+    expect(catalogResponse.status()).toBe(200);
+    const catalog = await catalogResponse.json();
+    expect(catalog.items.length).toBeGreaterThan(0);
+
+    const expectedBook = catalog.items[0] as Book;
+    const response = await request.get(`/api/books/${expectedBook.id}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(expectedBook);
+  });
+
+  test('AC-API-09 an ID that does not existreturns 404 with error: Book not found', async ({ request }) => {
+    const response = await request.get('/api/books/999999');
+
+    expect(response.status()).toBe(404);
+    expect(await response.json()).toEqual({ error: 'Book not found' });
+  });
+
+  test('AC-API-10 a non-numeric ID returns 400 with an error: message', async ({ request }) => {
+    const response = await request.get('/api/books/not-a-number');
+
+    expect(response.status()).toBe(400);
+    const body = await response.json();
+    expect(body).toEqual({ error: expect.any(String) });
+    expect(body.error.length).toBeGreaterThan(0);
   });
 });
