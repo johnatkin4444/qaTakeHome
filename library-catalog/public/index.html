@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Library Catalog</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand" data-testid="home-link">Library Catalog</a>
+    <nav>
+      <a href="/" data-testid="nav-catalog">Catalog</a>
+      <a href="/requests.html" data-testid="nav-requests">Requests</a>
+    </nav>
+  </header>
+  <main>
+    <div class="card">
+      <form class="filters" data-testid="filter-form">
+        <label>Search
+          <input type="text" name="search" data-testid="search-input" placeholder="Title or author">
+        </label>
+        <label>Genre
+          <select name="genre" data-testid="genre-select">
+            <option value="">All genres</option>
+          </select>
+        </label>
+        <label>Sort by
+          <select name="sort" data-testid="sort-select">
+            <option value="title">Title (A-Z)</option>
+            <option value="year">Year (oldest first)</option>
+          </select>
+        </label>
+        <button type="submit" data-testid="search-button">Search</button>
+      </form>
+
+      <p class="muted" data-testid="loading">Loading...</p>
+      <p class="muted" data-testid="results-summary"></p>
+      <div class="alert hidden" data-testid="list-error"></div>
+
+      <table data-testid="book-table">
+        <thead>
+          <tr><th>Title</th><th>Author</th><th>Genre</th><th>Year</th><th>Status</th></tr>
+        </thead>
+        <tbody data-testid="book-rows"></tbody>
+      </table>
+      <p class="muted hidden" data-testid="empty-state">No books match your search.</p>
+
+      <div class="pagination">
+        <button type="button" data-testid="prev-page">Previous</button>
+        <span data-testid="page-indicator"></span>
+        <button type="button" data-testid="next-page">Next</button>
+      </div>
+    </div>
+  </main>
+  <script src="/list.js"></script>
+</body>
+</html>

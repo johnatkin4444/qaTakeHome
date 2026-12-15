@@ -1,0 +1,13 @@
+{
+  "name": "library-catalog",
+  "version": "1.0.0",
+  "description": "Library Catalog - QA take-home application",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

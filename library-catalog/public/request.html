@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Request a Book - Library Catalog</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand" data-testid="home-link">Library Catalog</a>
+    <nav>
+      <a href="/" data-testid="nav-catalog">Catalog</a>
+      <a href="/requests.html" data-testid="nav-requests">Requests</a>
+    </nav>
+  </header>
+  <main>
+    <div class="card">
+      <h1>Request a Book</h1>
+      <p class="muted">Requesting: <strong data-testid="request-book-title"></strong></p>
+
+      <form data-testid="request-form" novalidate>
+        <div class="form-row">
+          <label for="name">Your name</label>
+          <input id="name" name="name" type="text" data-testid="name-input">
+          <span class="error" data-testid="name-error"></span>
+        </div>
+        <div class="form-row">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" data-testid="email-input">
+          <span class="error" data-testid="email-error"></span>
+        </div>
+        <div class="form-row">
+          <label for="quantity">Quantity (1-5)</label>
+          <input id="quantity" name="quantity" type="number" min="1" max="5" value="1" data-testid="quantity-input">
+          <span class="error" data-testid="quantity-error"></span>
+        </div>
+        <button type="submit" data-testid="submit-request">Submit request</button>
+      </form>
+
+      <div class="alert hidden" data-testid="request-error"></div>
+      <div class="success hidden" data-testid="request-success">
+        <span data-testid="request-success-message"></span>
+        <a href="/requests.html" data-testid="view-requests-link">View all requests</a>
+      </div>
+    </div>
+  </main>
+  <script src="/request.js"></script>
+</body>
+</html>

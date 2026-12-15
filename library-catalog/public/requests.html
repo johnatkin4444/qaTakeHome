@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Requests - Library Catalog</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand" data-testid="home-link">Library Catalog</a>
+    <nav>
+      <a href="/" data-testid="nav-catalog">Catalog</a>
+      <a href="/requests.html" data-testid="nav-requests">Requests</a>
+    </nav>
+  </header>
+  <main>
+    <div class="card">
+      <h1>Requests</h1>
+      <p class="muted" data-testid="loading">Loading...</p>
+      <p class="muted hidden" data-testid="requests-summary"></p>
+      <div class="alert hidden" data-testid="requests-error"></div>
+
+      <table class="hidden" data-testid="requests-table">
+        <thead>
+          <tr><th>Request</th><th>Book</th><th>Name</th><th>Email</th><th>Qty</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody data-testid="request-rows"></tbody>
+      </table>
+      <p class="muted hidden" data-testid="requests-empty">No requests yet.</p>
+    </div>
+  </main>
+  <script src="/requests.js"></script>
+</body>
+</html>

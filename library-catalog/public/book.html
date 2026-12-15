@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Book Details - Library Catalog</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand" data-testid="home-link">Library Catalog</a>
+    <nav>
+      <a href="/" data-testid="nav-catalog">Catalog</a>
+      <a href="/requests.html" data-testid="nav-requests">Requests</a>
+    </nav>
+  </header>
+  <main>
+    <div class="card">
+      <p><a href="/" data-testid="back-link">&larr; Back to catalog</a></p>
+      <p class="muted" data-testid="loading">Loading...</p>
+      <div class="alert hidden" data-testid="not-found">Book not found.</div>
+      <div data-testid="book-details" class="hidden">
+        <h1 data-testid="detail-title"></h1>
+        <dl>
+          <dt>Author</dt><dd data-testid="detail-author"></dd>
+          <dt>Genre</dt><dd data-testid="detail-genre"></dd>
+          <dt>Published</dt><dd data-testid="detail-published"></dd>
+          <dt>Pages</dt><dd data-testid="detail-pages"></dd>
+          <dt>Copies available</dt><dd data-testid="detail-copies"></dd>
+          <dt>Status</dt><dd data-testid="detail-status"></dd>
+        </dl>
+        <p><a href="#" class="hidden" data-testid="request-link">Request this book</a></p>
+        <p class="muted hidden" data-testid="checked-out-note">This book is currently checked out.</p>
+      </div>
+    </div>
+  </main>
+  <script src="/book.js"></script>
+</body>
+</html>
