@@ -15,11 +15,11 @@ test.describe('Book details', () => {
     page,
     request,
   }) => {
-    const response = await request.get('/api/books/8');
+    const response = await request.get('/api/books/5');
     expect(response.status()).toBe(200);
     const book = await response.json();
 
-    await page.goto('/book.html?id=8');
+    await page.goto('/book.html?id=5');
     await expect(page.getByTestId('loading')).toBeHidden();
 
     await expect(page.getByTestId('nav-catalog')).toHaveAttribute('href', '/');
@@ -27,9 +27,7 @@ test.describe('Book details', () => {
     await expect.soft(page.getByTestId('detail-title')).toHaveText(book.title);
     await expect.soft(page.getByTestId('detail-author')).toHaveText(book.author);
     await expect.soft(page.getByTestId('detail-genre')).toHaveText(book.genre);
-    await expect.soft(page.getByTestId('detail-published')).toHaveText(
-      String(book.publishedYear),
-    );
+    await expect.soft(page.getByTestId('detail-published')).toHaveText(String(book.publishedYear),);
     await expect.soft(page.getByTestId('detail-pages')).toHaveText(String(book.pages));
     await expect.soft(page.getByTestId('detail-copies')).toHaveText(
       String(book.copiesAvailable),

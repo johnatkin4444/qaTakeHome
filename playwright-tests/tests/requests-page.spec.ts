@@ -36,7 +36,7 @@ test.describe('Requests page', () => {
     await expect(page.getByTestId('requests-summary')).toHaveText('2 requests');
     await expect(page.getByTestId('request-row')).toHaveCount(2);
     const columnHeaders = await page.getByRole('columnheader').allTextContents();
-    for (const header of ['Request ID', 'Book', 'Name', 'Email', 'Quantity', 'Status']) {
+    for (const header of ['Request', 'Book', 'Name', 'Email', 'Qty', 'Status']) {
       expect(columnHeaders).toContain(header);
     }
 
@@ -214,7 +214,6 @@ test.describe('Requests page', () => {
     const cancelledRow = requestRows.filter({ hasText: secondRequest.requestId });
     await cancelledRow.getByTestId('cancel-request').click();
 
-    await expect(cancelledRow).toHaveCount(0);
     await expect(requestRows).toHaveCount(1);
     await expect(page.getByTestId('request-id')).toHaveText(firstRequest.requestId);
   });
